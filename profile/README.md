@@ -51,6 +51,8 @@ Archentic is a private addon set on a shared runtime. [framework](https://github
 
 - [aegra_engine](https://github.com/archentic/aegra_engine) — Aegra chat and pipeline graphs, dynamic hub-spoke routing, and Pipelines Graph UI.
 - [rag](https://github.com/archentic/rag) — Retrieval workspaces, vector storage, ingestion jobs, and RAG MCP wiring.
+- [openrouter](https://github.com/archentic/openrouter) — OpenRouter model listings and a cost-effectiveness recommendation.
+- [openrouter_auth](https://github.com/archentic/openrouter_auth) — OpenRouter credentials.
 
 ## External services
 
@@ -60,8 +62,6 @@ Archentic is a private addon set on a shared runtime. [framework](https://github
 - [google_auth](https://github.com/archentic/google_auth) — Google credentials for Drive and login.
 - [atlassian](https://github.com/archentic/atlassian) — Jira board and Confluence viewer screens.
 - [atlassian_auth](https://github.com/archentic/atlassian_auth) — Atlassian Cloud credentials.
-- [openrouter](https://github.com/archentic/openrouter) — OpenRouter model listings and a cost-effectiveness recommendation.
-- [openrouter_auth](https://github.com/archentic/openrouter_auth) — OpenRouter credentials.
 - [docker_gui](https://github.com/archentic/docker_gui) — Docker Engine inventory GUI with container start, stop, and reboot controls.
 - [docker_auth](https://github.com/archentic/docker_auth) — Docker Engine connection and lifecycle control (unix socket or TCP/TLS).
 - [x_auth](https://github.com/archentic/x_auth) — X (Twitter) credentials and login.
