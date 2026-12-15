@@ -1,0 +1,141 @@
+name: Reusable Addon CI
+
+# Shared ruff + pytest workflow for Archentic custom addon repositories.
+#
+# Calling repos invoke this workflow from `.github/workflows/ci.yml`:
+#   jobs:
+#     ci:
+#       uses: archentic/.github/.github/workflows/addon-ci.yml@main
+#       secrets: inherit
+
+on:
+  workflow_call:
+    inputs:
+      addon-name:
+        description: Addon package name (defaults to repository name)
+        required: false
+        type: string
+        default: ""
+      framework-ref:
+        description: Git ref of archentic/framework to mount the addon against for pytest
+        required: false
+        type: string
+        default: main
+      python-version:
+        description: Python version for lint and test jobs
+        required: false
+        type: string
+        default: "3.14"
+      run-pytest:
+        description: Run pytest against archentic/framework when test files are present
+        required: false
+        type: boolean
+        default: true
+      ruff-select:
+        description: Comma-separated ruff rule codes
+        required: false
+        type: string
+        default: E,F,B,UP
+      ruff-ignore:
+        description: Comma-separated ruff ignored rule codes
+        required: false
+        type: string
+        default: E501
+    secrets:
+      framework_token:
+        description: Optional token with read access to archentic/framework
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  ruff:
+    name: ruff lint
+    runs-on: [self-hosted, linux, framework, build]
+    timeout-minutes: 10
+    steps:
+      - name: Check out addon
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install ruff
+        run: python -m pip install --upgrade ruff
+
+      - name: Run ruff check
+        env:
+          RUFF_SELECT: ${{ inputs.ruff-select }}
+          RUFF_IGNORE: ${{ inputs.ruff-ignore }}
+          PY_TARGET: py${{ inputs.python-version }}
+        run: |
+          set -euo pipefail
+          target="${PY_TARGET//./}"
+          ruff check --select "${RUFF_SELECT}" --ignore "${RUFF_IGNORE}" --target-version "${target}" .
+
+  pytest:
+    name: addon pytest
+    if: ${{ inputs.run-pytest }}
+    runs-on: [self-hosted, linux, framework, build]
+    timeout-minutes: 30
+    steps:
+      - name: Resolve addon name
+        id: meta
+        env:
+          INPUT_NAME: ${{ inputs.addon-name }}
+          REPO_NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          name="${INPUT_NAME:-${REPO_NAME}}"
+          name="${name//-/_}"
+          echo "addon_name=${name}" >> "${GITHUB_OUTPUT}"
+
+      - name: Check out framework
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: archentic/framework
+          ref: ${{ inputs.framework-ref }}
+          token: ${{ secrets.framework_token || github.token }}
+
+      - name: Check out calling addon into addons/
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: addons/${{ steps.meta.outputs.addon_name }}
+
+      - name: Check whether addon has Python tests
+        id: tests
+        env:
+          ADDON_DIR: addons/${{ steps.meta.outputs.addon_name }}
+        run: |
+          set -euo pipefail
+          if find "${ADDON_DIR}" -type f \( -name 'test_*.py' -o -name '*_test.py' \) | grep -q .; then
+            echo "has_tests=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "has_tests=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Set up Python
+        if: steps.tests.outputs.has_tests == 'true'
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+          cache-dependency-path: |
+            framework/runtimes/api/requirements.txt
+            framework/runtimes/api/requirements-dev.txt
+            framework/addons/**/requirements.txt
+            addons/**/requirements.txt
+
+      - name: Install Python dependencies
+        if: steps.tests.outputs.has_tests == 'true'
+        run: python3 scripts/addon/install_addon_requirements.py --use-cache
+
+      - name: Run addon pytest suite
+        if: steps.tests.outputs.has_tests == 'true'
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          ARCHENTIC_INFRASTRUCTURE__CUSTOM_ADDONS: ${{ steps.meta.outputs.addon_name }}
+        run: python -m pytest "addons/${{ steps.meta.outputs.addon_name }}" -q -p no:cacheprovider
