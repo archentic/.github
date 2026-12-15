@@ -22,13 +22,10 @@ Archentic is a private addon set on a shared runtime. [framework](https://github
 
 - [profile](https://github.com/archentic/profile) — User profile page, hero media, avatars, details, privacy, and social links.
 - [friends](https://github.com/archentic/friends) — Friend requests, a friends list, and profile friendship actions.
-- [achievements](https://github.com/archentic/achievements) — Unlockable achievements, criteria, and achievement points.
-- [bonus_points](https://github.com/archentic/bonus_points) — Bonus-point balances, an earn and spend ledger, a redeem store, and peer transfers.
 
 ## Chat
 
 - [chat](https://github.com/archentic/chat) — Site chat and direct messages, with reusable channels and realtime events.
-- [stream](https://github.com/archentic/stream) — One shared player page with chat.
 
 ## Media
 
